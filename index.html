@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>All Discount — Smart Deals & Combos</title>
+  <title>All Discount — Smart Deals &amp; Combos</title>
   <style>
     :root {
       --bg: #050507;
@@ -257,7 +257,7 @@
     <div id="historyList"><div style="font-size:12px;color:var(--mut);padding:4px 2px;">No searches yet</div></div>
 
     <div class="drawer-sec">MENU</div>
-    <button class="menu-item" id="navRefer">🎁 Refer & Earn</button>
+    <button class="menu-item" id="navRefer">🎁 Refer &amp; Earn</button>
     <button class="menu-item" id="navAffiliate">🔗 Affiliate Hub</button>
     <button class="menu-item" id="navOrders">🧾 Orders</button>
     <button class="menu-item" id="navSettings">⚙️ Settings</button>
@@ -282,7 +282,7 @@
 
   <div class="toast" id="toast"></div>
 
-  <!-- All-in-One Firebase Modular SDK: Google Auth + syncFirebaseUser + saveState + Debounced Firestore Sync -->
+  <!-- All-in-One Firebase Modular SDK: Google Auth (UNTOUCHED) + Firestore Sync + Real Category Matching + Click Tracking -->
   <script type="module">
     const USE_FIREBASE = true;
     const FIREBASE_CONFIG = {
@@ -568,7 +568,7 @@
     function openReferModal() {
       const refUrl = `${location.origin}${location.pathname}?ref=${state.user.refCode}`;
       openModal(`
-        <div class="modal-head"><h2>Refer & Earn</h2><button class="close-btn" id="mClose">✕</button></div>
+        <div class="modal-head"><h2>Refer &amp; Earn</h2><button class="close-btn" id="mClose">✕</button></div>
         <div class="coin-box">
           <div class="coin-icon">🪙</div>
           <div class="coin-amt">₹30 Cashback</div>
@@ -602,9 +602,9 @@
         <div class="stat-grid">
           <div class="stat-card"><div class="v">₹${a.available}</div><div class="k">Available</div></div>
           <div class="stat-card"><div class="v" style="color:var(--warn)">₹${a.pending}</div><div class="k">Pending</div></div>
-          <div class="stat-card"><div class="v" style="color:var(--c)">₹${a.totalEarned}</div><div class="k">Total</div></div>
+          <div class="stat-card"><div class="v" style="color:var(--c)">${a.clicks || 0}</div><div class="k">Clicks</div></div>
         </div>
-        <div style="font-size:12px;color:var(--mut);">Commission unlocks after delivery & return window. Withdraw applies to <b>Affiliate earnings only</b> (₹30 referral credit is non-withdrawable).</div>
+        <div style="font-size:12px;color:var(--mut);">Total Earned: <b>₹${a.totalEarned}</b> • Withdraw applies to <b>Affiliate earnings only</b> (₹30 referral credit is non-withdrawable).</div>
         <div class="field">
           <label>UPI ID / Bank Details (Min ₹50)</label>
           <input id="wdUpi" placeholder="example@upi" />
@@ -651,7 +651,7 @@
 
     function openProfileModal() {
       openModal(`
-        <div class="modal-head"><h2>Profile & Sign Out</h2><button class="close-btn" id="mClose">✕</button></div>
+        <div class="modal-head"><h2>Profile &amp; Sign Out</h2><button class="close-btn" id="mClose">✕</button></div>
         <p style="font-size:12.5px;color:var(--mut);">Account: <strong style="color:var(--c);">${esc(state.user.email || state.user.uid)}</strong></p>
         <div class="field">
           <label>Your Display Name</label>
@@ -719,9 +719,28 @@
     function buildDeal(query) {
       const q = query.toLowerCase();
       const userName = state.user.name || "Your Name";
-      const isApparel = /t-?shirt|tee|hoodie|shirt|kurta|apparel|fashion/.test(q);
+      const isSuit = /salwar|suit|unstitched|dupatta|pnc-?textiles|textiles|ethnic|dress-?material|lehenga|saree/.test(q);
+      const isApparel = isSuit || /t-?shirt|tee|hoodie|shirt|kurta|apparel|fashion|cotton/.test(q);
       const isWash = /washing|machine|washer|detergent|surf/.test(q);
       const isPhone = /phone|mobile|5g|smartphone|iphone|redmi|realme|samsung|vivo|oppo|oneplus/.test(q) || (!isApparel && !isWash && /₹?\s*10,?000/.test(q));
+
+      if (isSuit) {
+        const ref = parsePrice(query, 855);
+        const single = Math.max(499, Math.round(ref * 0.92));
+        return {
+          title: "Unstitched Pure Cotton Salwar Suit (PNC Textiles Match)",
+          track: "Track A • Ethnic Wear / Apparel",
+          commRate: 14,
+          bank: "Extra 5% instant off on select cards • No-Cost EMI above ₹3,000",
+          options: [
+            { name: "Option 1: Unstitched Suit Set Only", sub: "Top + bottom + dupatta quality match", price: single, old: 1999 },
+            { name: "Option 2: Suit + Matching Dupatta Upgrade", sub: "Embroidered border cotton dupatta", price: single + 199, old: 2299 },
+            { name: "Option 3: 2-Suit Festive Pack", sub: "2 color variants for daily/party wear", price: Math.round(single * 2 - 90), old: 3998 },
+            { name: "Option 4: Suit + Tailoring / Lining Kit", sub: "Soft cotton inner lining fabric", price: single + 149, old: 2199 },
+            { name: "Option 5: Suit + Ethnic Juttis Combo", sub: "Matched flat footwear pair", price: single + 349, old: 2599 }
+          ]
+        };
+      }
 
       if (isApparel) {
         const ref = parsePrice(query, 350);
@@ -807,7 +826,7 @@
         </div>
 
         <div>
-          <div class="sec-label">Options & Line-by-Line Combos (Tap to Order)</div>
+          <div class="sec-label">Options &amp; Line-by-Line Combos (Tap to Order)</div>
           <div class="opt-list">
             ${deal.options.map((o, i) => `
               <div class="opt-row">
@@ -826,7 +845,7 @@
         </div>
 
         <div class="bank-box">
-          <strong>Bank & Credit Card / EMI Offers:</strong><br/>${esc(deal.bank)}
+          <strong>Bank &amp; Credit Card / EMI Offers:</strong><br/>${esc(deal.bank)}
         </div>
 
         <div class="aff-box">
@@ -863,7 +882,9 @@
       });
 
       card.querySelector(".copy-aff").onclick = async () => {
-        try { await navigator.clipboard.writeText(affLink); showToast("Affiliate link copied!"); } catch { showToast("Copy failed"); }
+        state.affiliate.clicks = (state.affiliate.clicks || 0) + 1;
+        saveState();
+        try { await navigator.clipboard.writeText(affLink); showToast("Affiliate link copied! (+1 click tracked)"); } catch { showToast("Copy failed"); }
       };
 
       feed.appendChild(card);
