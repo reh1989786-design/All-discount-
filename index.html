@@ -253,15 +253,15 @@
     <div class="drawer-title">All Discount</div>
     <div class="drawer-user" id="drawerUser">Sign In Required</div>
 
-    <div class="drawer-sec">HISTORY</div>
-    <div id="historyList"><div style="font-size:12px;color:var(--mut);padding:4px 2px;">No searches yet</div></div>
-
     <div class="drawer-sec">MENU</div>
     <button class="menu-item" id="navRefer">🎁 Refer &amp; Earn</button>
     <button class="menu-item" id="navAffiliate">🔗 Affiliate Hub</button>
     <button class="menu-item" id="navOrders">🧾 Orders</button>
     <button class="menu-item" id="navSettings">⚙️ Settings</button>
     <button class="menu-item" id="navAuth">🔐 <span id="authMenuLabel">Profile / Sign Out</span></button>
+
+    <div class="drawer-sec">HISTORY</div>
+    <div id="historyList"><div style="font-size:12px;color:var(--mut);padding:4px 2px;">No searches yet</div></div>
 
     <div class="drawer-sec">SUPPORTED STORES</div>
     <div class="stores">
@@ -294,29 +294,37 @@
       appId: "1:325097311847:web:912f2511a10bb44f29cec2"
     };
 
-    const STORE_KEY = "all_discount_v2_state";
-    const defaultState = {
-      user: { uid: "", name: "", email: "", refCode: "AD" + Math.random().toString(36).slice(2, 7).toUpperCase(), mode: "guest" },
-      referralCredit: 30,
-      referralRewardUsed: false,
-      referralCount: 0,
-      history: [],
-      orders: [],
-      affiliate: { available: 0, pending: 0, totalEarned: 0, clicks: 0, withdrawals: [] }
-    };
+    const STORE_KEY_PREFIX = "all_discount_v2_state_";
+    function makeDefaultState() {
+      return {
+        user: { uid: "", name: "", email: "", refCode: "AD" + Math.random().toString(36).slice(2, 7).toUpperCase(), mode: "guest" },
+        referralCredit: 30,
+        referralRewardUsed: false,
+        referralCount: 0,
+        history: [],
+        orders: [],
+        affiliate: { available: 0, pending: 0, totalEarned: 0, clicks: 0, withdrawals: [] }
+      };
+    }
+    const defaultState = makeDefaultState();
 
-    let state = loadState();
+    function getUserStoreKey(uid) {
+      return uid ? (STORE_KEY_PREFIX + uid) : (STORE_KEY_PREFIX + "guest");
+    }
+
+    let state = makeDefaultState();
     let fbAuth = null, fbDb = null, fbMod = null;
     let cloudTimer = null;
     let isSigningIn = false;
 
-    function loadState() {
+    function loadState(uid = "") {
       try {
-        const raw = localStorage.getItem(STORE_KEY);
-        if (!raw) return structuredClone(defaultState);
-        return { ...structuredClone(defaultState), ...JSON.parse(raw) };
+        const raw = localStorage.getItem(getUserStoreKey(uid));
+        if (!raw) return makeDefaultState();
+        const parsed = JSON.parse(raw);
+        return { ...makeDefaultState(), ...parsed };
       } catch {
-        return structuredClone(defaultState);
+        return makeDefaultState();
       }
     }
 
@@ -346,7 +354,7 @@
     }
 
     function saveState(skipCloud = false) {
-      try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch {}
+      try { localStorage.setItem(getUserStoreKey(state.user.uid), JSON.stringify(state)); } catch {}
       renderHeader();
       syncAuthGateUI();
       if (!skipCloud) scheduleCloudSync();
@@ -417,9 +425,14 @@
           if (user) {
             await syncFirebaseUser(user);
           } else {
-            state.user.uid = "";
-            state.user.email = "";
-            state.user.mode = "guest";
+            clearTimeout(cloudTimer);
+            state = makeDefaultState();
+            const feed = document.getElementById("feed");
+            if (feed) {
+              feed.querySelectorAll(".msg-user, .deal-card").forEach(el => el.remove());
+              const hero = document.getElementById("hero");
+              if (hero) hero.style.display = "";
+            }
             saveState(true);
           }
         });
@@ -430,6 +443,9 @@
 
     async function syncFirebaseUser(user) {
       try {
+        // Load isolated state for THIS Google UID only (never reuse previous user's history/orders)
+        const fresh = loadState(user.uid);
+        state = fresh;
         state.user.uid = user.uid;
         state.user.email = user.email || "";
         state.user.mode = "live";
@@ -442,24 +458,29 @@
           const snap = await fbMod.getDoc(ref);
           if (snap.exists()) {
             const data = snap.data();
-            if (data.profile?.name && !state.user.name) state.user.name = data.profile.name;
+            if (data.profile?.name) state.user.name = data.profile.name;
             if (data.profile?.refCode) state.user.refCode = data.profile.refCode;
             if (typeof data.referralCredit === "number") state.referralCredit = data.referralCredit;
             if (typeof data.referralRewardUsed === "boolean") state.referralRewardUsed = data.referralRewardUsed;
             if (typeof data.referralCount === "number") state.referralCount = data.referralCount;
-            if (Array.isArray(data.history) && data.history.length) state.history = data.history;
-            if (Array.isArray(data.orders) && data.orders.length) state.orders = data.orders;
-            if (data.affiliate) state.affiliate = { ...state.affiliate, ...data.affiliate };
+            state.history = Array.isArray(data.history) ? data.history : [];
+            state.orders = Array.isArray(data.orders) ? data.orders : [];
+            if (data.affiliate) state.affiliate = { ...makeDefaultState().affiliate, ...data.affiliate };
           } else {
+            // Brand new user: keep clean empty history/orders and ₹30 starter credit
             await fbMod.setDoc(ref, {
               profile: { name: state.user.name, email: state.user.email, refCode: state.user.refCode },
-              referralCredit: state.referralCredit,
-              referralRewardUsed: state.referralRewardUsed,
+              referralCredit: 30,
+              referralRewardUsed: false,
+              referralCount: 0,
+              history: [],
+              orders: [],
+              affiliate: makeDefaultState().affiliate,
               createdAt: new Date().toISOString()
             }, { merge: true });
           }
         }
-        saveState();
+        saveState(true);
       } catch (err) {
         console.warn("User sync fallback:", err);
         saveState(true);
@@ -672,10 +693,13 @@
       document.getElementById("logoutBtn").onclick = async () => {
         clearTimeout(cloudTimer);
         if (fbAuth && fbMod) { try { await fbMod.signOut(fbAuth); } catch {} }
-        state.user.uid = "";
-        state.user.email = "";
-        state.user.name = "";
-        state.user.mode = "guest";
+        state = makeDefaultState();
+        const feed = document.getElementById("feed");
+        if (feed) {
+          feed.querySelectorAll(".msg-user, .deal-card").forEach(el => el.remove());
+          const hero = document.getElementById("hero");
+          if (hero) hero.style.display = "";
+        }
         saveState(true);
         closeModal();
         showToast("Signed out");
@@ -694,7 +718,7 @@
       `);
       document.getElementById("mClose").onclick = closeModal;
       document.getElementById("resetBtn").onclick = () => {
-        localStorage.removeItem(STORE_KEY);
+        localStorage.removeItem(getUserStoreKey(state.user.uid));
         const keepUid = state.user.uid;
         const keepEmail = state.user.email;
         const keepName = state.user.name;
@@ -711,18 +735,86 @@
     };
     document.getElementById("navAuth").onclick = () => { closeDrawer(); openProfileModal(); };
 
+    function extractProductLabel(raw) {
+      const s = String(raw || "").trim();
+      if (!s) return "Product";
+      if (/^https?:\/\//i.test(s)) {
+        try {
+          const u = new URL(s);
+          const parts = u.pathname.split("/").filter(Boolean);
+          const slug = parts.find(p => /[a-zA-Z]{3,}-/.test(p)) || parts[parts.length - 1] || u.hostname;
+          const cleaned = decodeURIComponent(slug)
+            .replace(/[-_]+/g, " ")
+            .replace(/\b(dl|p|itm|dp|gp|product|buy|online|flipkart|amazon|meesho|myntra|ajio)\b/gi, " ")
+            .replace(/\s+/g, " ")
+            .trim();
+          return cleaned ? cleaned.slice(0, 56) : u.hostname;
+        } catch {
+          return s.slice(0, 56);
+        }
+      }
+      return s.slice(0, 56);
+    }
+
     function parsePrice(str, fallback) {
-      const m = String(str).replace(/,/g, "").match(/(?:₹|rs\.?\s*)?(\d{3,6})/i);
+      const s = String(str).replace(/,/g, "");
+      const explicit = s.match(/(?:₹|rs\.?\s*)(\d{2,6})/i);
+      if (explicit) return Number(explicit[1]);
+      if (/^https?:\/\//i.test(s.trim()) || /dl\.flipkart|amzn\.to|meesho\.com|myntra\.com|ajio\.com/i.test(s)) {
+        return fallback;
+      }
+      const m = s.match(/\b(\d{3,6})\b/);
       return m ? Number(m[1]) : fallback;
+    }
+
+    function detectCategory(q, label) {
+      const text = `${q} ${label}`.toLowerCase();
+      if (/shoe|shoes|sneaker|sandal|slipper|athleo|turbo|action|campus|nike|adidas|puma|bata|sparx|redtape|footwear|boot|loafer|jogger|running/.test(text)) {
+        return "footwear";
+      }
+      if (/salwar|suit|unstitched|dupatta|pnc-?textiles|textiles|ethnic|dress-?material|lehenga|saree|kurti|kurta/.test(text)) {
+        return "ethnic";
+      }
+      if (/t-?shirt|tee|hoodie|shirt|apparel|fashion|cotton|jeans|trouser|jacket|top/.test(text)) {
+        return "apparel";
+      }
+      if (/washing|machine|washer|detergent|surf|fridge|refrigerator|microwave|ac|cooler|fan|appliance/.test(text)) {
+        return "appliance";
+      }
+      if (/phone|mobile|5g|smartphone|iphone|redmi|realme|samsung|vivo|oppo|oneplus|earbuds|charger|cover|glass|tablet|laptop/.test(text)) {
+        return "electronics";
+      }
+      return "general";
     }
 
     function buildDeal(query) {
       const q = query.toLowerCase();
       const userName = state.user.name || "Your Name";
-      const isSuit = /salwar|suit|unstitched|dupatta|pnc-?textiles|textiles|ethnic|dress-?material|lehenga|saree/.test(q);
-      const isApparel = isSuit || /t-?shirt|tee|hoodie|shirt|kurta|apparel|fashion|cotton/.test(q);
-      const isWash = /washing|machine|washer|detergent|surf/.test(q);
-      const isPhone = /phone|mobile|5g|smartphone|iphone|redmi|realme|samsung|vivo|oppo|oneplus/.test(q) || (!isApparel && !isWash && /₹?\s*10,?000/.test(q));
+      const label = extractProductLabel(query);
+      const cat = detectCategory(q, label);
+      const isShoe = cat === "footwear";
+      const isSuit = cat === "ethnic";
+      const isApparel = cat === "apparel";
+      const isWash = cat === "appliance";
+      const isPhone = cat === "electronics";
+
+      if (isShoe) {
+        const ref = parsePrice(query, 999);
+        const single = Math.max(499, Math.round(ref * 0.92));
+        return {
+          title: /athleo|turbo/i.test(q) ? "Action Athleo Turbo-2 Running Shoes" : "Sports / Running Shoes (Category Match)",
+          track: "Track A • Footwear & Sports",
+          commRate: 10,
+          bank: "Extra 5% instant off on select cards • Free delivery",
+          options: [
+            { name: "Option 1: Single Pair Only", sub: "Matched size & color option", price: single, old: Math.round(ref * 1.4) },
+            { name: "Option 2: Shoes + Cotton Socks (3-Pack)", sub: "Breathable ankle sports socks", price: single + 149, old: Math.round(ref * 1.4 + 299) },
+            { name: "Option 3: Shoes + Shoe Cleaner Kit", sub: "Foam cleaner & soft brush", price: single + 199, old: Math.round(ref * 1.4 + 349) },
+            { name: "Option 4: 2-Pair Value Combo", sub: "Daily wear + sports pair", price: Math.round(single * 2 - 120), old: Math.round(ref * 2.6) },
+            { name: "Option 5: Shoes + Comfort Gel Insoles", sub: "Extra cushioning for running", price: single + 179, old: Math.round(ref * 1.4 + 399) }
+          ]
+        };
+      }
 
       if (isSuit) {
         const ref = parsePrice(query, 855);
@@ -777,18 +869,36 @@
         };
       }
 
-      const ref = parsePrice(query, 10000);
+      if (isPhone) {
+        const ref = parsePrice(query, 10000);
+        return {
+          title: "5G Smartphone (Verified Listing)",
+          track: "Track B • Electronics (Category-Matched)",
+          commRate: 3.5,
+          bank: "Up to ₹750 instant card discount • No-Cost EMI available",
+          options: [
+            { name: "Option 1: Main Product Only", sub: "Realistic price, no fake slash", price: ref, old: ref + 1000 },
+            { name: "Option 2: Phone + Custom Name Cover", sub: `Printed with "${userName}"`, price: ref + 199, old: ref + 399 },
+            { name: "Option 3: Phone + 9H Tempered Glass", sub: "Edge-to-edge screen guard", price: ref + 149, old: ref + 299 },
+            { name: "Option 4: Phone + Bluetooth Earbuds", sub: "Wireless audio combo", price: ref + 699, old: ref + 1299 },
+            { name: "Option 5: Phone + Fast Charger & Cable", sub: "High-speed power adapter", price: ref + 449, old: ref + 799 }
+          ]
+        };
+      }
+
+      const ref = parsePrice(query, 799);
+      const shortTitle = label.charAt(0).toUpperCase() + label.slice(1);
       return {
-        title: isPhone ? "5G Smartphone (Verified Listing)" : query.slice(0, 48),
-        track: "Track B • Electronics (Category-Matched)",
-        commRate: isPhone ? 3.5 : 7,
-        bank: "Up to ₹750 instant card discount • No-Cost EMI available",
+        title: `${shortTitle} (Smart Combo Match)`,
+        track: "Track A • Universal Match (Flipkart / Meesho / Myntra)",
+        commRate: 7,
+        bank: "Up to 5% instant card discount • Final price verified on store",
         options: [
-          { name: "Option 1: Main Product Only", sub: "Realistic price, no fake slash", price: ref, old: ref + 1000 },
-          { name: "Option 2: Phone + Custom Name Cover", sub: `Printed with "${userName}"`, price: ref + 199, old: ref + 399 },
-          { name: "Option 3: Phone + 9H Tempered Glass", sub: "Edge-to-edge screen guard", price: ref + 149, old: ref + 299 },
-          { name: "Option 4: Phone + Bluetooth Earbuds", sub: "Wireless audio combo", price: ref + 699, old: ref + 1299 },
-          { name: "Option 5: Phone + Fast Charger & Cable", sub: "High-speed power adapter", price: ref + 449, old: ref + 799 }
+          { name: `Option 1: ${shortTitle} Only`, sub: "Single item match (no fake slash)", price: ref, old: Math.round(ref * 1.35) },
+          { name: `Option 2: ${shortTitle} + Care / Accessory Kit`, sub: `Matched add-on for ${userName}`, price: ref + 149, old: Math.round(ref * 1.35 + 249) },
+          { name: `Option 3: 2x ${shortTitle} Saver Pack`, sub: "Shareable / backup value combo", price: Math.round(ref * 2 - 80), old: Math.round(ref * 2.5) },
+          { name: `Option 4: ${shortTitle} + Protection Plan`, sub: "Transit & damage cover bundle", price: ref + 99, old: Math.round(ref * 1.35 + 169) },
+          { name: `Option 5: ${shortTitle} + Gift Bundle`, sub: "Ready-to-gift wrap & card", price: ref + 129, old: Math.round(ref * 1.35 + 199) }
         ]
       };
     }
