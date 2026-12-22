@@ -2,668 +2,389 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>All Discount — Smart Deals &amp; Combos</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>All Discount — Smart Product Analyzer</title>
   <style>
     :root {
-      --bg: #050507;
-      --card: #101015;
-      --card-2: #16161d;
-      --line: #22222B;
-      --txt: #ECEFF4;
-      --mut: #8B8F9A;
-      --g: #00F5A0;
-      --c: #00D9F5;
-      --warn: #FFB020;
-      --bad: #FF5D6C;
-      --radius: 16px;
+      --bg: #070b10;
+      --card: #101720;
+      --card-2: #151e29;
+      --border: #1e2c3a;
+      --accent: #00e5a0;
+      --accent-2: #00b8ff;
+      --text: #eef6ff;
+      --muted: #8ea3b8;
+      --warn: #facc15;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    html, body { height: 100%; background: var(--bg); color: var(--txt); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
-    button, input, select { font-family: inherit; color: inherit; }
-    button { cursor: pointer; border: none; background: none; }
-
-    /* Auth Gate */
-    .auth-gate {
-      position: fixed; inset: 0; z-index: 120;
-      background: radial-gradient(circle at top, rgba(0,217,245,0.12), transparent 55%), var(--bg);
-      display: flex; align-items: center; justify-content: center; padding: 18px;
-      overflow-y: auto;
-    }
-    .auth-gate.hidden { display: none; }
-    .auth-card {
-      width: 100%; max-width: 420px; background: var(--card); border: 1px solid var(--line);
-      border-radius: 20px; padding: 22px 18px; display: flex; flex-direction: column; gap: 14px;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.55);
-    }
-    .auth-brand { font-size: 24px; font-weight: 900; background: linear-gradient(90deg, var(--g), var(--c)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-    .auth-step {
-      background: var(--card-2); border: 1px solid var(--line); border-radius: 14px; padding: 14px;
-      display: flex; flex-direction: column; gap: 10px;
-    }
-    .auth-step-tag { font-size: 11px; font-weight: 800; letter-spacing: 0.6px; color: var(--c); text-transform: uppercase; }
-    .auth-status { font-size: 12.5px; color: var(--g); font-weight: 600; }
-
-    /* Layout */
-    .app { display: flex; flex-direction: column; height: 100dvh; max-width: 720px; margin: 0 auto; position: relative; background: var(--bg); }
-    .app.locked { filter: blur(8px); pointer-events: none; user-select: none; }
-    .topbar {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
-      border-bottom: 1px solid var(--line); background: rgba(5,5,7,0.92); backdrop-filter: blur(10px); z-index: 20;
-    }
-    .icon-btn { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; border: 1px solid var(--line); background: var(--card); font-size: 18px; }
-    .brand { font-size: 18px; font-weight: 800; background: linear-gradient(90deg, var(--g), var(--c)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: -0.2px; }
-    .top-credit {
-      display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px;
-      border: 1px solid rgba(0,245,160,0.4); background: rgba(0,245,160,0.1); color: var(--g); font-size: 13px; font-weight: 700;
-    }
-
-    /* Chat Feed */
-    .feed { flex: 1; overflow-y: auto; padding: 14px 14px 130px; display: flex; flex-direction: column; gap: 14px; }
-    .hero { text-align: center; padding: 32px 16px 20px; }
-    .hero h1 { font-size: 24px; font-weight: 800; margin-bottom: 8px; }
-    .hero p { color: var(--mut); font-size: 14px; line-height: 1.5; max-width: 420px; margin: 0 auto 18px; }
-    .quick-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-    .chip { padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); font-size: 12px; color: var(--txt); }
-    .chip:hover { border-color: var(--c); color: var(--c); }
-
-    .msg-user { align-self: flex-end; max-width: 86%; background: linear-gradient(135deg, #1b222c, #141920); border: 1px solid #2b3544; padding: 10px 14px; border-radius: 16px 16px 4px 16px; font-size: 13px; word-break: break-word; }
-    .deal-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; display: flex; flex-direction: column; gap: 12px; }
-    .deal-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
-    .deal-title { font-size: 15px; font-weight: 700; line-height: 1.35; }
-    .badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; margin-top: 6px; }
-    .badge-g { background: rgba(0,245,160,0.12); color: var(--g); border: 1px solid rgba(0,245,160,0.28); }
-    .badge-c { background: rgba(0,217,245,0.12); color: var(--c); border: 1px solid rgba(0,217,245,0.28); }
-
-    /* Photo Strip */
-    .photo-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-    .photo-thumb {
-      width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 10px;
-      border: 1px solid var(--line); background: var(--card-2);
-    }
-
-    .sec-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--mut); font-weight: 700; margin-bottom: 6px; }
-    .opt-list { display: flex; flex-direction: column; gap: 8px; }
-    .opt-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      background: var(--card-2); border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px;
-      transition: border-color 0.15s;
-    }
-    .opt-row:hover { border-color: var(--g); }
-    .opt-info { flex: 1; min-width: 0; }
-    .opt-name { font-size: 13.5px; font-weight: 700; margin-bottom: 2px; }
-    .opt-sub { font-size: 12px; color: var(--mut); }
-    .opt-emi { font-size: 11px; color: var(--c); margin-top: 3px; font-weight: 600; }
-    .opt-price-wrap { text-align: right; flex-shrink: 0; }
-    .opt-price { font-size: 15px; font-weight: 800; color: var(--g); }
-    .opt-old { font-size: 11px; color: var(--mut); text-decoration: line-through; }
-    .buy-btn {
-      margin-top: 4px; padding: 5px 10px; border-radius: 8px; font-size: 11.5px; font-weight: 700;
-      background: linear-gradient(90deg, var(--g), var(--c)); color: #050507;
-    }
-
-    .bank-box { background: rgba(0,217,245,0.06); border: 1px dashed rgba(0,217,245,0.35); border-radius: 12px; padding: 10px 12px; font-size: 12.5px; line-height: 1.5; }
-    .aff-box { background: rgba(0,245,160,0.05); border: 1px solid rgba(0,245,160,0.25); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
-    .aff-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; }
-    .aff-link-txt { background: var(--bg); border: 1px solid var(--line); padding: 7px 10px; border-radius: 8px; font-size: 11.5px; color: var(--c); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
-    .btn-sm { padding: 7px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; background: var(--card-2); border: 1px solid var(--line); text-decoration: none; display: inline-flex; align-items: center; }
-    .btn-sm:hover { border-color: var(--g); color: var(--g); }
-
-    /* Bottom Composer */
-    .composer-wrap {
-      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 720px;
-      padding: 8px 14px calc(12px + env(safe-area-inset-bottom));
-      background: linear-gradient(to top, var(--bg) 75%, transparent); z-index: 25;
-      display: flex; flex-direction: column; gap: 8px;
-    }
-    .credit-pill-bar { display: flex; justify-content: flex-start; }
-    .clock-pill {
-      display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
-      background: var(--card); border: 1px solid rgba(0,245,160,0.45); color: var(--g); font-size: 12.5px; font-weight: 700;
-      box-shadow: 0 4px 18px rgba(0,245,160,0.12);
-    }
-    .composer { display: flex; gap: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 6px 6px 6px 12px; }
-    .composer input { flex: 1; background: transparent; border: none; outline: none; font-size: 14px; min-width: 0; }
-    .send-btn {
-      padding: 10px 16px; border-radius: 10px; font-weight: 800; font-size: 13px;
-      background: linear-gradient(90deg, var(--g), var(--c)); color: #050507;
-    }
-
-    /* Drawer */
-    .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.68); z-index: 40; display: none; }
-    .overlay.open { display: block; }
-    .drawer {
-      position: fixed; top: 0; left: 0; bottom: 0; width: 290px; max-width: 84vw; background: #0c0c10;
-      border-right: 1px solid var(--line); z-index: 50; transform: translateX(-102%); transition: transform 0.22s ease;
-      display: flex; flex-direction: column; padding: calc(16px + env(safe-area-inset-top)) 14px calc(16px + env(safe-area-inset-bottom));
-      overflow-y: auto;
-    }
-    .drawer.open { transform: translateX(0); }
-    .drawer-title { font-size: 19px; font-weight: 800; color: var(--g); margin-bottom: 4px; }
-    .drawer-user { font-size: 12px; color: var(--mut); margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
-    .drawer-sec { font-size: 11px; letter-spacing: 0.8px; color: var(--mut); font-weight: 700; margin: 14px 0 8px; }
-    .menu-item {
-      width: 100%; text-align: left; display: flex; align-items: center; gap: 10px;
-      padding: 10px 10px; border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--txt);
-    }
-    .menu-item:hover { background: var(--card-2); }
-    .hist-item {
-      width: 100%; text-align: left; padding: 8px 10px; border-radius: 8px; font-size: 12.5px; color: #c7ccd6;
-      background: var(--card); border: 1px solid var(--line); margin-bottom: 6px;
-    }
-    .hist-item span { display: block; font-size: 11px; color: var(--c); margin-top: 2px; }
-    .stores { display: flex; flex-wrap: wrap; gap: 6px; }
-    .store-chip { padding: 5px 9px; border-radius: 999px; font-size: 11px; background: var(--card); border: 1px solid var(--line); color: var(--mut); }
-
-    /* Modal */
-    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 60; display: none; align-items: center; justify-content: center; padding: 16px; }
-    .modal-bg.open { display: flex; }
-    .modal {
-      width: 100%; max-width: 420px; max-height: 88dvh; overflow-y: auto; background: #101015;
-      border: 1px solid var(--line); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 14px;
-    }
-    .modal-head { display: flex; justify-content: space-between; align-items: center; }
-    .modal-head h2 { font-size: 17px; font-weight: 800; }
-    .close-btn { width: 32px; height: 32px; border-radius: 8px; background: var(--card-2); border: 1px solid var(--line); font-size: 16px; }
-    .coin-box {
-      background: linear-gradient(135deg, rgba(0,245,160,0.16), rgba(0,217,245,0.1));
-      border: 1px solid rgba(0,245,160,0.38); border-radius: 16px; padding: 22px 16px; text-align: center;
-    }
-    .coin-icon { font-size: 40px; margin-bottom: 6px; }
-    .coin-amt { font-size: 28px; font-weight: 900; color: var(--g); }
-    .btn-primary {
-      width: 100%; padding: 12px; border-radius: 12px; font-weight: 800; font-size: 14px;
-      background: linear-gradient(90deg, var(--g), var(--c)); color: #050507;
-    }
-    .btn-secondary {
-      width: 100%; padding: 11px; border-radius: 12px; font-weight: 700; font-size: 13.5px;
-      background: var(--card-2); border: 1px solid var(--line); color: var(--txt);
-    }
-    .field { display: flex; flex-direction: column; gap: 5px; }
-    .field label { font-size: 12px; color: var(--mut); }
-    .field input, .field select {
-      background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 14px; outline: none;
-    }
-    .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .stat-card { background: var(--card-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 8px; text-align: center; }
-    .stat-card .v { font-size: 16px; font-weight: 800; color: var(--g); }
-    .stat-card .k { font-size: 10.5px; color: var(--mut); margin-top: 2px; }
-    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .toast {
-      position: fixed; bottom: 118px; left: 50%; transform: translateX(-50%); background: #181a22;
-      border: 1px solid var(--g); color: var(--txt); padding: 9px 14px; border-radius: 999px;
-      font-size: 12.5px; font-weight: 600; z-index: 140; display: none; white-space: nowrap;
-    }
-    .toast.show { display: block; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: radial-gradient(circle at top, #0d1d24 0%, var(--bg) 55%); color: var(--text); min-height: 100vh; padding: 16px; }
+    .container { max-width: 520px; margin: 0 auto; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; padding: 10px 4px 16px; }
+    .brand { font-size: 20px; font-weight: 800; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .credit-pill { background: #17232c; border: 1px solid #28424d; color: var(--warn); font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 999px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+    .step-label { font-size: 11px; letter-spacing: 0.08em; color: var(--accent-2); font-weight: 700; text-transform: uppercase; margin-bottom: 6px; }
+    .btn { width: 100%; border: none; border-radius: 12px; padding: 12px 14px; font-size: 15px; font-weight: 700; cursor: pointer; transition: 0.15s ease; }
+    .btn-primary { background: linear-gradient(90deg, var(--accent), var(--accent-2)); color: #041016; }
+    .btn-dark { background: #1b2836; color: var(--text); border: 1px solid #2b3f54; }
+    .btn-sm { padding: 8px 14px; font-size: 13px; border-radius: 10px; width: auto; }
+    input[type="text"] { width: 100%; background: #0a1017; border: 1px solid #243647; color: var(--text); border-radius: 12px; padding: 12px; font-size: 14px; outline: none; }
+    input[type="text"]:focus { border-color: var(--accent); }
+    .search-bar { display: flex; gap: 8px; position: sticky; bottom: 12px; background: rgba(10,16,23,0.92); backdrop-filter: blur(8px); padding: 10px; border-radius: 16px; border: 1px solid var(--border); margin-top: 16px; }
+    .status-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: #0f2930; color: #5ce1e6; border: 1px solid #1c4c57; margin-top: 8px; }
+    .status-pill.live { background: #0c2b21; color: var(--accent); border-color: #165943; }
+    .photo-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0; }
+    .photo-box { aspect-ratio: 1 / 1.1; border-radius: 12px; overflow: hidden; border: 1px solid #243547; background: #0b131b; display: flex; align-items: center; justify-content: center; position: relative; }
+    .photo-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .combo-card { background: var(--card-2); border: 1px solid #223244; border-radius: 14px; padding: 12px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .combo-title { font-size: 14px; font-weight: 700; color: var(--text); }
+    .combo-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .emi { font-size: 11px; color: #5ce1e6; margin-top: 4px; font-weight: 600; }
+    .price-box { text-align: right; min-width: 92px; }
+    .price-now { font-size: 16px; font-weight: 800; color: var(--accent); }
+    .price-mrp { font-size: 12px; color: var(--muted); text-decoration: line-through; margin-bottom: 6px; }
+    .section-head { font-size: 11px; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; margin: 14px 0 10px; text-transform: uppercase; }
+    .hidden { display: none !important; }
+    .auth-err { margin-top: 10px; font-size: 12px; color: #ff8e8e; background: #2c1418; border: 1px solid #59262f; padding: 8px 10px; border-radius: 10px; text-align: center; }
+    .title-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .product-title { font-size: 17px; font-weight: 800; line-height: 1.3; }
+    .credit-badge { background: #0e2e24; color: var(--accent); border: 1px solid #1e604b; font-size: 11px; font-weight: 800; padding: 5px 8px; border-radius: 10px; text-align: center; white-space: nowrap; }
+    .loading { text-align: center; padding: 24px 10px; color: var(--muted); font-size: 14px; }
   </style>
 </head>
 <body>
-  <section class="auth-gate" id="authGate">
-    <div class="auth-card">
-      <div><div class="auth-brand">All Discount</div></div>
-      <div class="auth-step">
-        <div class="auth-step-tag">Step 1 • Google Account</div>
-        <div class="auth-status" id="gateAuthStatus">Not signed in yet</div>
-        <button class="btn-primary" id="gateGoogleBtn">Continue with Google</button>
+  <div class="container">
+    <div class="topbar">
+      <div class="brand">All Discount</div>
+      <div class="credit-pill">₹ <span id="creditCount">30</span></div>
+    </div>
+
+    <!-- AUTH SCREEN -->
+    <div id="authScreen" class="card">
+      <div class="step-label">Step 1 · Google Account</div>
+      <div id="authStatus" style="font-size:13px; color:#8ea3b8; margin-bottom:10px;">Not signed in yet</div>
+      <button id="googleBtn" class="btn btn-primary" type="button">Continue with Google</button>
+
+      <div style="margin-top:16px;">
+        <div class="step-label">Step 2 · Your Display Name</div>
+        <input id="nameInput" type="text" placeholder="e.g. Shoaib" />
+        <button id="enterAppBtn" class="btn btn-dark" type="button" style="margin-top:10px;">Next</button>
       </div>
-      <div class="auth-step">
-        <div class="auth-step-tag">Step 2 • Your Display Name</div>
-        <div class="field"><input id="gateNameInput" placeholder="e.g. Shoaib" autocomplete="name" /></div>
-        <button class="btn-secondary" id="gateEnterBtn">Next</button>
+      <div id="authError" class="auth-err hidden"></div>
+    </div>
+
+    <!-- MAIN APP -->
+    <div id="appScreen" class="hidden">
+      <div id="welcomeNote" style="font-size:13px; color:#8ea3b8; margin:0 4px 10px;"></div>
+
+      <div id="resultCard" class="card">
+        <div id="resultContent">
+          <div class="loading">Neeche product ka naam ya Flipkart/Amazon link paste karke <b>Compare</b> dabao.</div>
+        </div>
+      </div>
+
+      <div class="search-bar">
+        <input id="queryInput" type="text" placeholder="Paste a product link or product name..." />
+        <button id="compareBtn" class="btn btn-primary btn-sm" type="button">Compare</button>
       </div>
     </div>
-  </section>
-
-  <div class="app locked" id="appShell">
-    <header class="topbar">
-      <button class="icon-btn" id="menuBtn" aria-label="Menu">☰</button>
-      <div class="brand">All Discount</div>
-      <button class="top-credit" id="topCreditBtn">🪙 ₹<span id="topCreditVal">30</span></button>
-    </header>
-
-    <main class="feed" id="feed">
-      <section class="hero" id="hero">
-        <h1>Find the Best Deal</h1>
-        <p>Paste any product link to unlock smart discounts, 5 line-by-line combos, photo strips, Est. EMI, and fallback affiliate links.</p>
-        <div class="quick-row">
-          <button class="chip" data-sample="₹500 Cotton Graphic T-Shirt">Try ₹500 T-Shirt</button>
-          <button class="chip" data-sample="₹10000 5G Smartphone">Try ₹10,000 Phone</button>
-          <button class="chip" data-sample="₹14500 Washing Machine">Try Washing Machine</button>
-        </div>
-      </section>
-    </main>
-
-    <footer class="composer-wrap">
-      <div class="credit-pill-bar">
-        <button class="clock-pill" id="clockPillBtn">⏱ ₹<span id="pillCreditVal">30</span> Credit</button>
-      </div>
-      <form class="composer" id="analyzeForm">
-        <input id="linkInput" type="text" placeholder="Paste a product link or product name…" autocomplete="off" />
-        <button class="send-btn" type="submit">Compare</button>
-      </form>
-    </footer>
   </div>
 
-  <div class="overlay" id="overlay"></div>
-  <aside class="drawer" id="drawer">
-    <div class="drawer-title">All Discount</div>
-    <div class="drawer-user" id="drawerUser">Sign In Required</div>
-    <div class="drawer-sec">MENU</div>
-    <button class="menu-item" id="navRefer">🎁 Refer &amp; Earn</button>
-    <button class="menu-item" id="navAffiliate">🔗 Affiliate Hub</button>
-    <button class="menu-item" id="navOrders">🧾 Orders</button>
-    <button class="menu-item" id="navSettings">⚙️ Settings</button>
-    <button class="menu-item" id="navAuth">🔐 <span id="authMenuLabel">Profile / Sign Out</span></button>
-    <div class="drawer-sec">HISTORY</div>
-    <div id="historyList"><div style="font-size:12px;color:var(--mut);padding:4px 2px;">No searches yet</div></div>
-    <div class="drawer-sec">SUPPORTED STORES</div>
-    <div class="stores">
-      <span class="store-chip">Amazon.in</span><span class="store-chip">Flipkart</span><span class="store-chip">Meesho</span>
-      <span class="store-chip">Myntra</span><span class="store-chip">Ajio</span><span class="store-chip">Croma</span><span class="store-chip">Tata Cliq</span>
-    </div>
-  </aside>
+  <!-- Firebase Compat SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
-  <div class="modal-bg" id="modalBg"><div class="modal" id="modalContent"></div></div>
-  <div class="toast" id="toast"></div>
+  <script>
+    // ========= CONFIG =========
+    const ENABLE_RAZORPAY = false;
+    const MARGIN_FLOOR = 249;
+    const FALLBACK_AFFILIATE = "https://fktr.in/cmonB3s";
+    const USER_CREDIT = 30;
 
-  <script type="module">
-    const USE_FIREBASE = true;
-    const ENABLE_RAZORPAY = false; // Set true after Razorpay KYC activation
-    const FALLBACK_AFFILIATE_URL = "https://fktr.in/cmonB3s";
-    const MARGIN_FLOOR_INR = 249; // Qikink base + shipping margin guard
-
-    const FIREBASE_CONFIG = {
-      apiKey: "AIzaSyAfTwS3OCDOZVJN8uqzazRdjesqTn5RCDU",
+    // Firebase Project: all-discount-17561
+    const firebaseConfig = {
+      apiKey: "YOUR_FIREBASE_API_KEY_IF_NEEDED",
       authDomain: "all-discount-17561.firebaseapp.com",
-      projectId: "all-discount-17561",
-      storageBucket: "all-discount-17561.firebasestorage.app",
-      messagingSenderId: "325097311847",
-      appId: "1:325097311847:web:912f2511a10bb44f29cec2"
+      projectId: "all-discount-17561"
     };
 
-    const STORE_KEY_PREFIX = "all_discount_v2_state_";
-    function makeDefaultState() {
-      return {
-        user: { uid: "", name: "", email: "", refCode: "AD" + Math.random().toString(36).slice(2, 7).toUpperCase(), mode: "guest" },
-        referralCredit: 30, referralRewardUsed: false, referralCount: 0,
-        history: [], orders: [],
-        affiliate: { available: 0, pending: 0, totalEarned: 0, clicks: 0, withdrawals: [] }
-      };
-    }
-    const getUserStoreKey = (uid) => uid ? (STORE_KEY_PREFIX + uid) : (STORE_KEY_PREFIX + "guest");
+    let auth = null;
+    let db = null;
+    let currentUser = null;
 
-    let state = makeDefaultState();
-    let fbAuth = null, fbDb = null, fbMod = null, cloudTimer = null, isSigningIn = false;
-
-    function makeFallbackThumb(label, idx) {
-      const colors = ["#00F5A0", "#00D9F5", "#FFB020", "#8B8F9A"];
-      const accent = colors[idx % colors.length];
-      const safeTxt = String(label || "Deal").slice(0, 14).replace(/[<>&"]/g, "");
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240"><rect width="240" height="240" fill="#16161d"/><rect x="12" y="12" width="216" height="216" rx="18" fill="none" stroke="${accent}" stroke-opacity="0.5" stroke-width="2"/><text x="120" y="112" fill="#ECEFF4" font-family="sans-serif" font-size="18" font-weight="700" text-anchor="middle">${safeTxt}</text><text x="120" y="142" fill="${accent}" font-family="sans-serif" font-size="13" text-anchor="middle">View ${idx + 1}</text></svg>`;
-      return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
-    }
-
-    function loadState(uid = "") {
-      try {
-        const raw = localStorage.getItem(getUserStoreKey(uid));
-        return raw ? { ...makeDefaultState(), ...JSON.parse(raw) } : makeDefaultState();
-      } catch { return makeDefaultState(); }
-    }
-
-    function scheduleCloudSync() {
-      if (!USE_FIREBASE || !fbDb || !fbMod || state.user.mode !== "live" || !state.user.uid) return;
-      clearTimeout(cloudTimer);
-      cloudTimer = setTimeout(async () => {
-        try {
-          await fbMod.setDoc(fbMod.doc(fbDb, "users", state.user.uid), {
-            profile: { name: state.user.name, email: state.user.email, refCode: state.user.refCode },
-            referralCredit: state.referralCredit, referralRewardUsed: state.referralRewardUsed,
-            referralCount: state.referralCount, history: state.history.slice(0, 25),
-            orders: state.orders.slice(0, 50), affiliate: state.affiliate, updatedAt: new Date().toISOString()
-          }, { merge: true });
-        } catch (err) { console.warn("Firestore sync skipped:", err); }
-      }, 1500);
-    }
-
-    function saveState(skipCloud = false) {
-      try { localStorage.setItem(getUserStoreKey(state.user.uid), JSON.stringify(state)); } catch {}
-      renderHeader(); syncAuthGateUI();
-      if (!skipCloud) scheduleCloudSync();
-    }
-
-    function showToast(msg) {
-      const el = document.getElementById("toast");
-      el.textContent = msg; el.classList.add("show");
-      clearTimeout(window.__toastT);
-      window.__toastT = setTimeout(() => el.classList.remove("show"), 3000);
-    }
-
-    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
-    const isAuthenticatedAndReady = () => state.user.mode === "live" && Boolean(state.user.uid) && Boolean(state.user.name.trim());
-
-    function syncAuthGateUI() {
-      const gate = document.getElementById("authGate"), shell = document.getElementById("appShell");
-      const statusEl = document.getElementById("gateAuthStatus"), nameInp = document.getElementById("gateNameInput");
-      statusEl.textContent = (state.user.mode === "live" && state.user.uid) ? `Signed in: ${state.user.email || state.user.uid}` : "Not signed in yet";
-      if (nameInp && document.activeElement !== nameInp && state.user.name) nameInp.value = state.user.name;
-      if (isAuthenticatedAndReady()) { gate.classList.add("hidden"); shell.classList.remove("locked"); }
-      else { gate.classList.remove("hidden"); shell.classList.add("locked"); }
-    }
-
-    async function initFirebase() {
-      if (!USE_FIREBASE) return;
-      try {
-        const [{ initializeApp }, authMod, fsMod] = await Promise.all([
-          import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
-          import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js"),
-          import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js")
-        ]);
-        const app = initializeApp(FIREBASE_CONFIG);
-        fbAuth = authMod.getAuth(app); fbDb = fsMod.getFirestore(app); fbMod = { ...authMod, ...fsMod };
-        try { const res = await authMod.getRedirectResult(fbAuth); if (res?.user) await syncFirebaseUser(res.user); } catch {}
-        authMod.onAuthStateChanged(fbAuth, async (user) => {
-          if (user) await syncFirebaseUser(user);
-          else {
-            clearTimeout(cloudTimer); state = makeDefaultState();
-            const feed = document.getElementById("feed");
-            if (feed) { feed.querySelectorAll(".msg-user, .deal-card").forEach(el => el.remove()); const hero = document.getElementById("hero"); if (hero) hero.style.display = ""; }
-            saveState(true);
-          }
-        });
-      } catch (err) { showToast("Firebase init error: " + (err?.code || "check config")); }
-    }
-
-    async function syncFirebaseUser(user) {
-      try {
-        state = loadState(user.uid);
-        state.user.uid = user.uid; state.user.email = user.email || ""; state.user.mode = "live";
-        if (!state.user.name && user.displayName) state.user.name = user.displayName;
-        if (fbDb && fbMod) {
-          const ref = fbMod.doc(fbDb, "users", user.uid), snap = await fbMod.getDoc(ref);
-          if (snap.exists()) {
-            const d = snap.data();
-            if (d.profile?.name) state.user.name = d.profile.name;
-            if (d.profile?.refCode) state.user.refCode = d.profile.refCode;
-            if (typeof d.referralCredit === "number") state.referralCredit = d.referralCredit;
-            if (typeof d.referralRewardUsed === "boolean") state.referralRewardUsed = d.referralRewardUsed;
-            if (typeof d.referralCount === "number") state.referralCount = d.referralCount;
-            state.history = Array.isArray(d.history) ? d.history : [];
-            state.orders = Array.isArray(d.orders) ? d.orders : [];
-            if (d.affiliate) state.affiliate = { ...makeDefaultState().affiliate, ...d.affiliate };
-          } else {
-            await fbMod.setDoc(ref, {
-              profile: { name: state.user.name, email: state.user.email, refCode: state.user.refCode },
-              referralCredit: 30, referralRewardUsed: false, referralCount: 0,
-              history: [], orders: [], affiliate: makeDefaultState().affiliate, createdAt: new Date().toISOString()
-            }, { merge: true });
-          }
-        }
-        saveState(true);
-      } catch { saveState(true); }
-    }
-
-    async function signInWithGoogle() {
-      if (isSigningIn || !fbAuth || !fbMod) return showToast("Firebase loading...");
-      isSigningIn = true;
-      const provider = new fbMod.GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: "select_account" });
-      try {
-        const res = await fbMod.signInWithPopup(fbAuth, provider);
-        if (res?.user) { await syncFirebaseUser(res.user); showToast("Google Sign-In successful!"); }
-      } catch (err) {
-        if (["auth/popup-blocked","auth/cancelled-popup-request","auth/operation-not-supported-in-this-environment"].includes(err?.code)) {
-          await fbMod.signInWithRedirect(fbAuth, provider);
-        } else showToast("Auth error: " + (err?.code || "try again"));
-      } finally { isSigningIn = false; }
-    }
-
-    document.getElementById("gateGoogleBtn").onclick = signInWithGoogle;
-    document.getElementById("gateEnterBtn").onclick = () => {
-      if (state.user.mode !== "live" || !state.user.uid) return showToast("Pehle Continue with Google par tap karein.");
-      const val = document.getElementById("gateNameInput").value.trim();
-      if (!val) return showToast("Apna naam likhein.");
-      state.user.name = val; saveState(); showToast("Welcome, " + val + "!");
-    };
-
-    function renderHeader() {
-      document.getElementById("topCreditVal").textContent = state.referralCredit;
-      document.getElementById("pillCreditVal").textContent = state.referralCredit;
-      const u = state.user;
-      document.getElementById("drawerUser").textContent = u.name ? `${u.name}${u.email ? " • " + u.email : ""} (${u.mode.toUpperCase()})` : "Sign In Required";
-      const hl = document.getElementById("historyList");
-      hl.innerHTML = !state.history.length
-        ? `<div style="font-size:12px;color:var(--mut);padding:4px 2px;">No searches yet</div>`
-        : state.history.slice(0, 20).map((h, i) => `<button class="hist-item" data-hidx="${i}">${esc(h.title)}<span>Affiliate: ${esc(h.affLink)}</span></button>`).join("");
-      hl.querySelectorAll(".hist-item").forEach(btn => {
-        btn.onclick = () => { const h = state.history[Number(btn.dataset.hidx)]; closeDrawer(); document.getElementById("linkInput").value = h.query; analyzeQuery(h.query); };
-      });
-    }
-
-    const drawer = document.getElementById("drawer"), overlay = document.getElementById("overlay");
-    const openDrawer = () => { if (isAuthenticatedAndReady()) { drawer.classList.add("open"); overlay.classList.add("open"); } };
-    const closeDrawer = () => { drawer.classList.remove("open"); overlay.classList.remove("open"); };
-    document.getElementById("menuBtn").onclick = openDrawer; overlay.onclick = closeDrawer;
-
-    const modalBg = document.getElementById("modalBg"), modalContent = document.getElementById("modalContent");
-    const openModal = (html) => { modalContent.innerHTML = html; modalBg.classList.add("open"); };
-    const closeModal = () => modalBg.classList.remove("open");
-    modalBg.onclick = (e) => { if (e.target === modalBg) closeModal(); };
-
-    const openCreditInfoModal = () => {
-      openModal(`<div class="modal-head"><h2>In-App Credit</h2><button class="close-btn" id="mClose">✕</button></div><div class="coin-box"><div class="coin-icon">🪙</div><div class="coin-amt">₹${state.referralCredit}</div></div><p style="text-align:center;font-size:14px;">Paste a link for ₹30 extra off (margin-safe).</p>`);
-      document.getElementById("mClose").onclick = closeModal;
-    };
-    document.getElementById("clockPillBtn").onclick = openCreditInfoModal;
-    document.getElementById("topCreditBtn").onclick = openCreditInfoModal;
-
-    function openReferModal() {
-      const refUrl = `${location.origin}${location.pathname}?ref=${state.user.refCode}`;
-      openModal(`<div class="modal-head"><h2>Refer &amp; Earn</h2><button class="close-btn" id="mClose">✕</button></div><div class="coin-box"><div class="coin-icon">🪙</div><div class="coin-amt">₹30 Cashback</div></div><div class="row-2"><button class="btn-primary" id="refShareBtn">Share</button><button class="btn-secondary" id="refCopyBtn">Copy Link</button></div>`);
-      document.getElementById("mClose").onclick = closeModal;
-      document.getElementById("refCopyBtn").onclick = async () => { try { await navigator.clipboard.writeText(refUrl); showToast("Referral link copied!"); } catch {} };
-      document.getElementById("refShareBtn").onclick = async () => { if (navigator.share) { try { await navigator.share({ title: "All Discount", url: refUrl }); } catch {} } };
-    }
-
-    function openAffiliateModal() {
-      const a = state.affiliate;
-      openModal(`
-        <div class="modal-head"><h2>Affiliate Hub</h2><button class="close-btn" id="mClose">✕</button></div>
-        <div class="stat-grid"><div class="stat-card"><div class="v">₹${a.available}</div><div class="k">Available</div></div><div class="stat-card"><div class="v" style="color:var(--warn)">₹${a.pending}</div><div class="k">Pending</div></div><div class="stat-card"><div class="v" style="color:var(--c)">${a.clicks || 0}</div><div class="k">Clicks</div></div></div>
-        <div class="field"><label>UPI ID (Min ₹50)</label><input id="wdUpi" placeholder="example@upi" /></div>
-        <div class="field"><label>Amount (₹)</label><input id="wdAmt" type="number" min="50" value="50" /></div>
-        <button class="btn-primary" id="wdBtn">Request Affiliate Withdraw</button>
-      `);
-      document.getElementById("mClose").onclick = closeModal;
-      document.getElementById("wdBtn").onclick = () => {
-        const upi = document.getElementById("wdUpi").value.trim(), amt = Number(document.getElementById("wdAmt").value);
-        if (!upi || amt < 50 || amt > a.available) return showToast("Check UPI or available balance");
-        a.available -= amt; a.withdrawals.unshift({ amt, upi, status: "pending" }); saveState(); openAffiliateModal(); showToast("Withdraw requested!");
-      };
-    }
-
-    function openOrdersModal() {
-      openModal(`
-        <div class="modal-head"><h2>Orders</h2><button class="close-btn" id="mClose">✕</button></div>
-        ${state.orders.length ? state.orders.map(o => `<div class="opt-row" style="flex-direction:column;align-items:stretch;gap:4px;"><div style="display:flex;justify-content:space-between;"><strong style="font-size:13px;">${esc(o.title)}</strong><span class="badge badge-g" style="margin:0;">${esc(o.status)}</span></div><div style="font-size:12px;color:var(--mut);">${esc(o.option)} • ₹${o.paid}</div></div>`).join("") : `<p style="font-size:13px;color:var(--mut);text-align:center;">No orders yet.</p>`}
-      `);
-      document.getElementById("mClose").onclick = closeModal;
-    }
-
-    function openProfileModal() {
-      openModal(`<div class="modal-head"><h2>Profile</h2><button class="close-btn" id="mClose">✕</button></div><div class="field"><label>Name</label><input id="nameInput" value="${esc(state.user.name)}" /></div><button class="btn-primary" id="saveNameBtn">Update Name</button><button class="btn-secondary" id="logoutBtn" style="color:var(--bad);">Sign Out</button>`);
-      document.getElementById("mClose").onclick = closeModal;
-      document.getElementById("saveNameBtn").onclick = () => { state.user.name = document.getElementById("nameInput").value.trim() || state.user.name; saveState(); closeModal(); };
-      document.getElementById("logoutBtn").onclick = async () => { if (fbAuth && fbMod) { try { await fbMod.signOut(fbAuth); } catch {} } state = makeDefaultState(); saveState(true); closeModal(); };
-    }
-
-    document.getElementById("navRefer").onclick = () => { closeDrawer(); openReferModal(); };
-    document.getElementById("navAffiliate").onclick = () => { closeDrawer(); openAffiliateModal(); };
-    document.getElementById("navOrders").onclick = () => { closeDrawer(); openOrdersModal(); };
-    document.getElementById("navSettings").onclick = () => { closeDrawer(); openModal(`<div class="modal-head"><h2>Settings</h2><button class="close-btn" id="mClose">✕</button></div><p style="font-size:13px;color:var(--mut);">Razorpay: <b>${ENABLE_RAZORPAY ? "LIVE" : "STUBBED (KYC Pending)"}</b><br/>Fallback Affiliate: <b>${esc(FALLBACK_AFFILIATE_URL)}</b></p>`); document.getElementById("mClose").onclick = closeModal; };
-    document.getElementById("navAuth").onclick = () => { closeDrawer(); openProfileModal(); };
-
-    function extractProductLabel(raw) {
-      const s = String(raw || "").trim();
-      if (/^https?:\/\//i.test(s)) {
-        try {
-          const u = new URL(s);
-          const slug = u.pathname.split("/").filter(Boolean).find(p => /[a-zA-Z]{3,}-/.test(p)) || u.hostname;
-          return decodeURIComponent(slug).replace(/[-_]+/g, " ").trim().slice(0, 56) || u.hostname;
-        } catch { return s.slice(0, 56); }
+    try {
+      if (!firebase.apps.length && firebaseConfig.projectId) {
+        firebase.initializeApp(firebaseConfig);
       }
-      return s.slice(0, 56) || "Product";
+      auth = firebase.auth();
+      db = firebase.firestore();
+    } catch (e) {
+      console.warn("Firebase init skipped:", e.message);
     }
 
-    function parsePrice(str, fallback) {
-      const explicit = String(str).replace(/,/g, "").match(/(?:₹|rs\.?\s*)(\d{2,6})/i);
-      if (explicit) return Number(explicit[1]);
-      if (/^https?:\/\//i.test(str.trim())) return fallback;
-      const m = String(str).replace(/,/g, "").match(/(\d{3,6})/);
-      return m ? Number(m[1]) : fallback;
+    // ========= DOM =========
+    const authScreen = document.getElementById("authScreen");
+    const appScreen = document.getElementById("appScreen");
+    const authStatus = document.getElementById("authStatus");
+    const authError = document.getElementById("authError");
+    const googleBtn = document.getElementById("googleBtn");
+    const enterAppBtn = document.getElementById("enterAppBtn");
+    const nameInput = document.getElementById("nameInput");
+    const welcomeNote = document.getElementById("welcomeNote");
+    const queryInput = document.getElementById("queryInput");
+    const compareBtn = document.getElementById("compareBtn");
+    const resultContent = document.getElementById("resultContent");
+
+    // ========= URL -> CLEAN TITLE PARSER =========
+    function extractCleanTitle(input) {
+      const raw = (input || "").trim();
+      if (!raw) return "Cotton Graphic T-Shirt";
+
+      if (/^https?:\/\//i.test(raw) || raw.includes("flipkart.com") || raw.includes("amazon.") || raw.includes("meesho.com")) {
+        try {
+          const u = new URL(raw.startsWith("http") ? raw : "https://" + raw);
+          const parts = u.pathname.split("/").filter(Boolean);
+          let best = "";
+          for (const seg of parts) {
+            if (/^(dl|p|dp|gp|product|item|ref|s|buy)$/i.test(seg)) continue;
+            if (/^itm[a-z0-9]+$/i.test(seg)) continue;
+            if (/^[A-Z0-9]{10}$/.test(seg)) continue;
+            if (seg.includes("-") && seg.length > best.length) best = seg;
+          }
+          if (best) {
+            return best
+              .replace(/[-_]+/g, " ")
+              .replace(/(dl|p|itmd[a-z0-9]+)/gi, "")
+              .replace(/\s+/g, " ")
+              .trim()
+              .replace(/\w/g, c => c.toUpperCase());
+          }
+        } catch (_) {}
+      }
+
+      return raw.replace(/\s+/g, " ").trim();
     }
 
-    function calcSlabDealPrice(ref) {
-      const off = Math.round(ref * 0.1);
-      return Math.max(MARGIN_FLOOR_INR, ref - off);
+    function detectPriceHint(input) {
+      const m = (input || "").match(/(?:₹|rs\.?|inr)\s*(\d{2,5})/i);
+      if (m) return Math.max(MARGIN_FLOOR, parseInt(m[1], 10));
+      return 495;
     }
 
-    function buildDeal(query, apiData = null) {
-      const userName = state.user.name || "Your Name";
-      const baseTitle = apiData?.title || extractProductLabel(query);
-      const ref = Number(apiData?.price) > 0 ? Number(apiData.price) : parsePrice(query, 550);
-      const dealBase = calcSlabDealPrice(ref);
-      const rawImgs = Array.isArray(apiData?.images) ? apiData.images.filter(u => /^https?:\/\//i.test(u)).slice(0, 4) : [];
-      const images = [0, 1, 2, 3].map(i => rawImgs[i] || makeFallbackThumb(baseTitle, i));
+    function detectCategory(title) {
+      const t = title.toLowerCase();
+      if (/(trouser|pant|jean|jogger|bottom|cargo)/.test(t)) return "Bottomwear";
+      if (/(t-shirt|tshirt|shirt|tee|hoodie|top|kurti)/.test(t)) return "Apparel";
+      if (/(shoe|sneaker|slipper|sandal)/.test(t)) return "Footwear";
+      if (/(watch|earbud|phone|cable|charger|speaker)/.test(t)) return "Tech";
+      if (/(mug|bottle|cup|bag|wallet)/.test(t)) return "Accessories";
+      return "Trending Product";
+    }
 
-      const options = Array.isArray(apiData?.combos) && apiData.combos.length === 5
-        ? apiData.combos
-        : [
-            { name: "Option 1: Single Store Match", sub: "Core item + margin guard", price: dealBase, old: Math.max(ref, dealBase + 50) },
-            { name: "Option 2: 2-Pack Value Combo", sub: "Double shareable pack", price: Math.max(MARGIN_FLOOR_INR + 120, Math.round(dealBase * 1.85)), old: Math.round(ref * 2) },
-            { name: "Option 3: Product + Custom Mug", sub: `Qikink POD mug for ${userName}`, price: dealBase + 199, old: ref + 299 },
-            { name: "Option 4: 3-Pack Saver Bundle", sub: "3-unit family/resale pack", price: Math.max(MARGIN_FLOOR_INR + 240, Math.round(dealBase * 2.65)), old: Math.round(ref * 3) },
-            { name: "Option 5: Product + Cap / Add-on", sub: `Matched accessory + ${FALLBACK_AFFILIATE_URL}`, price: dealBase + 179, old: ref + 279 }
-          ];
+    function makeSvgCard(label, subtitle, accentColor, category) {
+      const iconPath = category === "Bottomwear"
+        ? "M38 18h24l5 58H54l-4-34-4 34H33l5-58z"
+        : category === "Apparel"
+        ? "M34 22l16-6 16 6 12 10-8 12-6-5v37H36V39l-6 5-8-12 12-10z"
+        : category === "Footwear"
+        ? "M20 56c10-2 18-10 24-22l10 12c10 6 20 8 28 10v10H20V56z"
+        : "M28 24h44v52H28V24zm10 12h24v8H38v-8zm0 16h24v6H38v-6z";
+
+      return `
+        <svg viewBox="0 0 100 110" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="g_${label.replace(/\s/g,'')}" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#111e2b"/>
+              <stop offset="100%" stop-color="#091119"/>
+            </linearGradient>
+          </defs>
+          <rect width="100" height="110" fill="url(#g_${label.replace(/\s/g,'')})" rx="10"/>
+          <circle cx="50" cy="44" r="26" fill="${accentColor}" opacity="0.14"/>
+          <path d="${iconPath}" fill="${accentColor}" opacity="0.92"/>
+          <text x="50" y="88" text-anchor="middle" fill="#eef6ff" font-size="8.5" font-weight="700" font-family="sans-serif">${label}</text>
+          <text x="50" y="99" text-anchor="middle" fill="${accentColor}" font-size="7" font-weight="600" font-family="sans-serif">${subtitle}</text>
+        </svg>`;
+    }
+
+    function buildLocalAnalysis(rawQuery) {
+      const title = extractCleanTitle(rawQuery);
+      const basePrice = Math.max(MARGIN_FLOOR, detectPriceHint(rawQuery));
+      const category = detectCategory(title);
+      const mrp = Math.round(basePrice * 1.12);
+
+      const combos = [
+        { name: "Option 1: Single Store Match", desc: "Core item + margin guard", price: basePrice, mrp: Math.max(mrp, basePrice + 55), url: FALLBACK_AFFILIATE },
+        { name: "Option 2: 2-Pack Value Combo", desc: "Double shareable pack", price: Math.round(basePrice * 1.85), mrp: mrp * 2, url: FALLBACK_AFFILIATE },
+        { name: "Option 3: Product + Custom Mug", desc: "Gift bundle savings", price: Math.round(basePrice * 1.40), mrp: Math.round(mrp * 1.65), url: FALLBACK_AFFILIATE },
+        { name: "Option 4: Festive Trio Pack", desc: "3-item curated combo", price: Math.round(basePrice * 2.45), mrp: Math.round(mrp * 3.0), url: FALLBACK_AFFILIATE },
+        { name: "Option 5: Creator Merch Bundle", desc: "Best bulk discount", price: Math.round(basePrice * 2.95), mrp: Math.round(mrp * 3.6), url: FALLBACK_AFFILIATE }
+      ].map(c => ({
+        ...c,
+        price: Math.max(MARGIN_FLOOR, c.price),
+        estEmi: Math.max(42, Math.round(c.price / 6))
+      }));
 
       return {
-        title: baseTitle,
-        track: apiData?.track || "Hybrid • Qikink/Shopify + Affiliate Fallback",
-        images,
-        bank: "Est. EMI shown above • Live bank/KYC EMI activates with Razorpay",
-        options
+        source: "fallback",
+        title,
+        category,
+        badge: "Hybrid · Qikink/Shopify + Affiliate Fallback",
+        images: [],
+        combos
       };
     }
 
-    async function fetchAnalyzeApi(q) {
+    // ========= AUTH =========
+    googleBtn.addEventListener("click", async () => {
+      authError.classList.add("hidden");
+      if (!auth) {
+        authError.textContent = "Firebase config missing. You can enter Display Name below to continue.";
+        authError.classList.remove("hidden");
+        return;
+      }
       try {
-        const res = await fetch(`/api/analyze?q=${encodeURIComponent(q)}`, { signal: AbortSignal.timeout(6000) });
-        if (!res.ok) return null;
-        return await res.json();
-      } catch { return null; }
-    }
+        const provider = new firebase.auth.GoogleAuthProvider();
+        const res = await auth.signInWithPopup(provider);
+        currentUser = res.user;
+        authStatus.textContent = "Signed in as " + (currentUser.email || currentUser.displayName);
+        if (!nameInput.value && currentUser.displayName) nameInput.value = currentUser.displayName.split(" ")[0];
+      } catch (err) {
+        authError.textContent = "Auth error: " + (err.code || err.message);
+        authError.classList.remove("hidden");
+      }
+    });
 
-    async function analyzeQuery(raw) {
-      if (!isAuthenticatedAndReady()) return showToast("Pehle Google Sign-In aur naam complete karein.");
-      const q = raw.trim();
-      if (!q) return showToast("Paste a link or product name");
-      const hero = document.getElementById("hero"); if (hero) hero.style.display = "none";
+    enterAppBtn.addEventListener("click", () => {
+      const displayName = (nameInput.value || (currentUser && currentUser.displayName) || "Guest").trim();
+      localStorage.setItem("ad_user_name", displayName);
+      welcomeNote.textContent = `Hi ${displayName} — Paste any Flipkart/Amazon link or product name below.`;
+      authScreen.classList.add("hidden");
+      appScreen.classList.remove("hidden");
+    });
 
-      const feed = document.getElementById("feed");
-      const userBubble = document.createElement("div");
-      userBubble.className = "msg-user"; userBubble.textContent = q;
-      feed.appendChild(userBubble);
-
-      const apiData = await fetchAnalyzeApi(q);
-      const deal = buildDeal(q, apiData);
-      const affLink = apiData?.affiliateUrl || FALLBACK_AFFILIATE_URL;
-
-      state.history.unshift({ title: deal.title, query: q, affLink });
-      state.history = state.history.slice(0, 25);
-      saveState();
-
-      const estEmi = (amt) => `Est. EMI ~₹${Math.max(49, Math.round(amt / 6))}/mo`;
-
-      const card = document.createElement("div");
-      card.className = "deal-card";
-      card.innerHTML = `
-        <div class="deal-head">
-          <div>
-            <div class="deal-title">${esc(deal.title)}</div>
-            <span class="badge badge-c">${esc(deal.track)}</span>
-          </div>
-          ${state.referralCredit > 0 ? `<span class="badge badge-g">-₹${state.referralCredit} credit</span>` : ""}
-        </div>
-
-        <div class="photo-strip">
-          ${deal.images.map((src, i) => `<img class="photo-thumb" src="${esc(src)}" alt="${esc(deal.title)} ${i + 1}" onerror="this.onerror=null;this.src='${makeFallbackThumb(deal.title, i)}';" />`).join("")}
-        </div>
-
-        <div>
-          <div class="sec-label">5 Combos (Photo Strip • Cut MRP • Est. EMI)</div>
-          <div class="opt-list">
-            ${deal.options.map((o, i) => `
-              <div class="opt-row">
-                <div class="opt-info">
-                  <div class="opt-name">${esc(o.name)}</div>
-                  <div class="opt-sub">${esc(o.sub)}</div>
-                  <div class="opt-emi">${esc(estEmi(o.price))}</div>
-                </div>
-                <div class="opt-price-wrap">
-                  <div class="opt-price">₹${Number(o.price).toLocaleString("en-IN")}</div>
-                  <div class="opt-old">₹${Number(o.old).toLocaleString("en-IN")}</div>
-                  <button class="buy-btn" data-oidx="${i}">Buy Now</button>
-                </div>
-              </div>
-            `).join("")}
-          </div>
-        </div>
-
-        <div class="bank-box"><strong>EMI &amp; Offers:</strong> ${esc(deal.bank)}</div>
-
-        <div class="aff-box">
-          <div class="aff-row"><strong>Fallback Affiliate Link</strong><span style="color:var(--g);font-weight:700;">Ready</span></div>
-          <div class="aff-row">
-            <div class="aff-link-txt">${esc(affLink)}</div>
-            <button class="btn-sm copy-aff">Copy</button>
-            <a class="btn-sm" href="${esc(affLink)}" target="_blank" rel="noopener">Open</a>
-          </div>
-        </div>
-      `;
-
-      card.querySelectorAll(".buy-btn").forEach(btn => {
-        btn.onclick = () => {
-          const opt = deal.options[Number(btn.dataset.oidx)];
-          const creditUsed = (state.referralCredit >= 30 && opt.price >= MARGIN_FLOOR_INR + 60) ? 30 : 0;
-          const paid = Math.max(MARGIN_FLOOR_INR, opt.price - creditUsed);
-          if (creditUsed) state.referralCredit -= creditUsed;
-          state.orders.unshift({
-            title: deal.title, option: opt.name, paid, creditUsed,
-            status: ENABLE_RAZORPAY ? "pending_payment" : "draft_stubbed"
+    // ========= TRACKING =========
+    async function trackClick(productTitle, comboName, targetUrl) {
+      try {
+        if (db) {
+          await db.collection("clicks").add({
+            user: localStorage.getItem("ad_user_name") || "Guest",
+            uid: currentUser ? currentUser.uid : null,
+            productTitle,
+            comboName,
+            targetUrl,
+            paymentMode: ENABLE_RAZORPAY ? "razorpay" : "stub",
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
           });
-          saveState();
-          showToast(ENABLE_RAZORPAY ? "Proceeding to payment..." : `Saved in Orders (draft_stubbed) • ₹${paid}`);
-        };
-      });
-
-      card.querySelector(".copy-aff").onclick = async () => {
-        state.affiliate.clicks = (state.affiliate.clicks || 0) + 1;
-        saveState();
-        try { await navigator.clipboard.writeText(affLink); showToast("Affiliate link copied!"); } catch {}
-      };
-
-      feed.appendChild(card);
-      feed.scrollTop = feed.scrollHeight;
+        }
+      } catch (_) {}
+      if (!ENABLE_RAZORPAY) {
+        window.open(targetUrl || FALLBACK_AFFILIATE, "_blank", "noopener");
+      }
     }
 
-    document.getElementById("analyzeForm").onsubmit = (e) => {
-      e.preventDefault();
-      const inp = document.getElementById("linkInput");
-      analyzeQuery(inp.value); inp.value = "";
-    };
-    document.querySelectorAll("[data-sample]").forEach(b => { b.onclick = () => analyzeQuery(b.dataset.sample); });
+    // ========= RENDER =========
+    function renderResult(data) {
+      const safeTitle = data.title || "Product Match";
+      const category = data.category || detectCategory(safeTitle);
+      const isLive = data.source === "live";
 
-    renderHeader(); syncAuthGateUI(); initFirebase();
+      const photoSlots = [
+        { label: "Front View", sub: "Main Look", color: "#00e5a0" },
+        { label: "Fabric Zoom", sub: "Quality", color: "#00b8ff" },
+        { label: "Fit & Style", sub: "Trending", color: "#facc15" },
+        { label: "Combo Deal", sub: "Best Value", color: "#c084fc" }
+      ];
+
+      const photosHtml = photoSlots.map((slot, i) => {
+        const imgUrl = Array.isArray(data.images) && data.images[i] ? data.images[i] : null;
+        if (imgUrl) {
+          return `<div class="photo-box"><img src="${imgUrl}" alt="${safeTitle}" onerror="this.style.display='none';this.parentElement.innerHTML=window.__svgFallback[${i}]" /></div>`;
+        }
+        return `<div class="photo-box">${makeSvgCard(slot.label, slot.sub, slot.color, category)}</div>`;
+      }).join("");
+
+      window.__svgFallback = photoSlots.map(s => makeSvgCard(s.label, s.sub, s.color, category));
+
+      const combosHtml = (data.combos || []).map(c => {
+        const price = Math.max(MARGIN_FLOOR, Number(c.price) || MARGIN_FLOOR);
+        const mrp = Math.max(price + 30, Number(c.mrp) || price + 60);
+        const emi = c.estEmi || Math.max(42, Math.round(price / 6));
+        const link = c.url || FALLBACK_AFFILIATE;
+        return `
+          <div class="combo-card">
+            <div>
+              <div class="combo-title">${c.name}</div>
+              <div class="combo-sub">${c.desc || "Best margin-protected deal"}</div>
+              <div class="emi">Est. EMI ~₹${emi}/mo</div>
+            </div>
+            <div class="price-box">
+              <div class="price-now">₹${price.toLocaleString("en-IN")}</div>
+              <div class="price-mrp">₹${mrp.toLocaleString("en-IN")}</div>
+              <button class="btn btn-primary btn-sm" type="button"
+                onclick="trackClick('${safeTitle.replace(/'/g, "")}', '${c.name.replace(/'/g, "")}', '${link}')">
+                Buy Now
+              </button>
+            </div>
+          </div>`;
+      }).join("");
+
+      resultContent.innerHTML = `
+        <div class="title-row">
+          <div>
+            <div class="product-title">${safeTitle}</div>
+            <div class="status-pill ${isLive ? "live" : ""}">
+              ${isLive ? "LIVE AI ANALYZED" : data.badge || "Hybrid · Qikink/Shopify + Affiliate Fallback"}
+            </div>
+          </div>
+          <div class="credit-badge">-₹${USER_CREDIT}<br/>credit</div>
+        </div>
+
+        <div class="photo-strip">${photosHtml}</div>
+        <div class="section-head">5 Combos (Photo Strip · Cut MRP · Est. EMI)</div>
+        ${combosHtml}
+      `;
+    }
+
+    // ========= ANALYZE FLOW =========
+    async function runAnalyze() {
+      const q = (queryInput.value || "").trim();
+      if (!q) return;
+
+      resultContent.innerHTML = `<div class="loading">Analyzing product &amp; fetching best combos...</div>`;
+      compareBtn.disabled = true;
+
+      try {
+        const resp = await fetch("/api/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ queryOrUrl: q })
+        });
+        if (!resp.ok) throw new Error("API status " + resp.status);
+        const liveData = await resp.json();
+        if (liveData && liveData.combos && liveData.combos.length) {
+          renderResult({
+            source: "live",
+            title: liveData.title || extractCleanTitle(q),
+            category: liveData.category || detectCategory(liveData.title || q),
+            images: liveData.images || [],
+            combos: liveData.combos
+          });
+          return;
+        }
+        throw new Error("Empty API response");
+      } catch (err) {
+        console.warn("Using local fallback:", err.message);
+        renderResult(buildLocalAnalysis(q));
+      } finally {
+        compareBtn.disabled = false;
+      }
+    }
+
+    compareBtn.addEventListener("click", runAnalyze);
+    queryInput.addEventListener("keydown", e => {
+      if (e.key === "Enter") runAnalyze();
+    });
   </script>
 </body>
 </html>
